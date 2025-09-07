@@ -1,0 +1,42 @@
+# ワークフローの名前（GitHub Actions の画面に表示される）
+name: Run Tests on Pull Request
+
+# ワークフローの実行トリガーを定義
+on:
+  pull_request:          # プルリクエストが作られたときに動く
+    branches: [ main ]   # 宛先が main ブランチの場合のみ実行
+
+jobs:
+  test:                  # ジョブの名前（任意）
+    runs-on: ubuntu-latest  # GitHub が用意する Ubuntu 環境で実行
+
+    steps:
+      # ① リポジトリのコードをチェックアウト（取得）
+      #    これがないと runner 側にコードが存在せず、テストを実行できない
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      # ② Python の実行環境をセットアップ
+      #    - Python 3.11 をインストール
+      #    - pip キャッシュを有効化（依存関係インストールが速くなる）
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      # ③ プロジェクトの依存関係をインストール
+      #    - pip 自体を最新化
+      #    - requirements.txt に書かれたパッケージ（pytestなど）をインストール
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ④ テストの実行
+      #    - pytest を呼び出す
+      #    - -q オプションで出力を簡潔にする
+      #    - テストが1つでも失敗するとジョブ全体が「失敗」になる
+      - name: Run pytest
+        run: |
+          pytest -q
